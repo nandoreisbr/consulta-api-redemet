@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Documentação - Consulta METAR/SPECI REDEMET</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            color: #222;
+            background: #f4f6f9;
+        }
+        .markdown-body {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1, h2, h3 {
+            color: #0b5ed7;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 8px;
+            margin-top: 24px;
+        }
+        h1 {
+            margin-top: 0;
+        }
+        code {
+            background: #f1f3f5;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+        pre {
+            background: #f8f9fa;
+            padding: 15px;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            overflow-x: auto;
+        }
+        pre code {
+            background: transparent;
+            padding: 0;
+            font-size: 0.9em;
+        }
+        a {
+            color: #0b5ed7;
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        ul, ol {
+            padding-left: 20px;
+        }
+        li {
+            margin-bottom: 8px;
+        }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            font-weight: bold;
+            color: #0b5ed7;
+            text-decoration: none;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <a href="consulta-metar-speci-api-redemet.html" class="back-link">← Voltar para a Consulta</a>
+    <div class="markdown-body">
+        <h1>Consulta METAR/SPECI - API REDEMET</h1>
+<p>Este projeto consiste em uma ferramenta web interativa de página única (Single Page Application - SPA) desenvolvida em HTML, CSS e JavaScript puro para realizar consultas de mensagens meteorológicas de aeródromos (<strong>METAR</strong> e <strong>SPECI</strong>) utilizando a API oficial da <strong>REDEMET</strong> (Rede de Meteorologia do Comando da Aeronáutica - DECEA).</p>
+<h2>🚀 Funcionalidades</h2>
+<ul>
+<li><strong>Consulta Direta à API REDEMET</strong>: Integração via requisições assíncronas HTTP (<code>fetch</code>) com os servidores da REDEMET.</li>
+<li><strong>Consulta Multi-Localidades (ICAO)</strong>: Permite pesquisar múltiplos aeródromos simultaneamente, inserindo os códigos separados por vírgula (ex: <code>SBGL,SBBR,SBSP</code>).</li>
+<li><strong>Filtro de Período Temporal</strong>: Seleção precisa de data/hora inicial e final por meio de seletores nativos do navegador (<code>datetime-local</code>).</li>
+<li><strong>Filtro por Tipo de Mensagem</strong>: Opção de filtrar especificamente por mensagens do tipo <strong>METAR</strong>, <strong>SPECI</strong> ou carregar ambas (<strong>Todos</strong>).</li>
+<li><strong>Controle de Paginação Automática</strong>: Percorre de forma dinâmica todas as páginas de resultados retornadas pela API até que todo o período selecionado seja processado.</li>
+<li><strong>Exportação para CSV</strong>: Possibilidade de exportar instantaneamente todas as mensagens consultadas para um arquivo CSV formatado (<code>metar_redemet_[timestamp].csv</code>).</li>
+<li><strong>Interface Limpa e Responsiva</strong>: Construída com CSS moderno (CSS Grid, flexbox, variáveis) para uma navegação fluida em desktops e dispositivos móveis.</li>
+</ul>
+<h2>🛠️ Como Utilizar</h2>
+<h3>Pré-requisitos</h3>
+<p>Para realizar as consultas, você precisará de uma <strong>Chave de API (API KEY)</strong> ativa na REDEMET. Caso não possua, você pode obtê-la gratuitamente realizando o cadastro ou consultando a documentação oficial nos links abaixo:</p>
+<ul>
+<li>📝 <strong>Página de Cadastro</strong>: <a href="https://api-redemet.decea.mil.br/cadastro-api/">Portal de APIs REDEMET</a></li>
+<li>📖 <strong>Documentação da API</strong>: <a href="https://ajuda.decea.mil.br/base-de-conhecimento/api-redemet-o-que-e/">Base de Conhecimento REDEMET</a></li>
+</ul>
+<h3>Execução Local</h3>
+<ol>
+<li>Faça o clone deste repositório ou baixe o arquivo <code>consulta-metar-speci-api-redemet.html</code>.</li>
+<li>Abra o arquivo <code>consulta-metar-speci-api-redemet.html</code> diretamente em qualquer navegador web moderno de sua preferência (Google Chrome, Mozilla Firefox, Microsoft Edge, Safari, etc.).</li>
+<li><strong>Não há necessidade de instalar servidores locais, compiladores ou dependências.</strong> O projeto é totalmente independente e executa do lado do cliente (Client-Side).</li>
+</ol>
+<h3>Passo a Passo no Sistema</h3>
+<ol>
+<li><strong>API KEY</strong>: Cole sua chave de acesso gerada no portal da REDEMET.</li>
+<li><strong>Localidades ICAO</strong>: Insira os códigos ICAO dos aeródromos que deseja buscar (ex: <code>SBSP,SBRJ</code>).</li>
+<li><strong>Data/Hora Inicial e Final</strong>: Insira a data e hora local do período que deseja consultar.</li>
+<li><strong>Tipo</strong>: Escolha se deseja buscar apenas <code>METAR</code>, apenas <code>SPECI</code> ou <code>Todos</code>.</li>
+<li><strong>Registros por página</strong>: Defina o tamanho do lote de registros por requisição (padrão de <code>100</code>).</li>
+<li>Clique no botão <strong>Consultar</strong>. O painel de status e o contador exibirão o andamento da requisição em tempo real à medida que novas páginas são obtidas.</li>
+<li>Após o término da consulta, clique em <strong>Baixar CSV</strong> para gerar um relatório em planilha eletrônica das mensagens carregadas.</li>
+<li>Use o botão <strong>Limpar</strong> para redefinir a tabela e preparar o aplicativo para uma nova busca.</li>
+</ol>
+<h2>📁 Estrutura do Código</h2>
+<p>O projeto está concentrado em um único arquivo autônomo (<code>consulta-metar-speci-api-redemet.html</code>), composto pelas seguintes seções principais:</p>
+<ul>
+<li><strong>Estilos (CSS)</strong>: Localizado na tag <code>&lt;style&gt;</code>, define uma identidade visual agradável com tons de azul e cinza, tabelas com linhas alternadas para leitura fácil e destaque monoespaçado para as mensagens meteorológicas cruas.</li>
+<li><strong>Formulário (HTML)</strong>: Contém campos para entrada de parâmetros estruturados com um layout em Grid.</li>
+<li><strong>Lógica (JavaScript)</strong>:<ul>
+<li><code>formatarDataAPI(dataInput)</code>: Converte datas no formato do navegador para o formato <code>AAAAMMDDHH</code> exigido pela API da REDEMET.</li>
+<li><code>extrairTipo(mensagem)</code>: Analisa a string da mensagem recebida para distinguir se é uma mensagem do tipo <code>METAR</code> ou <code>SPECI</code>.</li>
+<li><code>consultar()</code>: Gerencia o fluxo de requisições assíncronas em loop <code>while</code> enquanto houver páginas a serem consumidas (<code>current_page &lt; last_page</code>). Filtra e insere os dados dinamicamente no DOM da página.</li>
+<li><code>baixarCSV()</code>: Gera dinamicamente um arquivo CSV com as colunas <code>localidade</code>, <code>dia</code>, <code>hora</code>, <code>tipo</code>, <code>mensagem</code> e <code>recebimento</code>, disparando o download nativo do browser.</li>
+<li><code>limparTabela()</code>: Reseta o estado global dos resultados e limpa os elementos da tabela HTML.</li>
+</ul>
+</li>
+</ul>
+<h2>📖 Documentação Local e Sincronização</h2>
+<p>Para permitir que o usuário acesse a documentação de forma legível e estilizada localmente (mesmo offline), criamos o arquivo <code>README.html</code>. Ele possui estilização agradável e reflete exatamente o mesmo conteúdo do <code>README.md</code>.</p>
+<h3>Como manter o HTML atualizado:</h3>
+<p>Caso você faça alterações no arquivo <code>README.md</code>, execute o comando abaixo no terminal para sincronizar e atualizar o <code>README.html</code> automaticamente:</p>
+<pre><code class="language-bash">node build.js
+</code></pre>
+<p><em>Este script utiliza o pacote <code>marked</code> temporariamente via <code>npx</code> para compilar a sintaxe Markdown para HTML estruturado dentro do template visual.</em></p>
+<h3>Acesso Dinâmico Inteligente:</h3>
+<p>No rodapé do painel principal (<code>consulta-metar-speci-api-redemet.html</code>), o link <strong>Documentação do Projeto</strong> funciona de forma inteligente:</p>
+<ul>
+<li>Se o usuário clonou o repositório completo e está executando o sistema localmente (em servidor local ou com arquivos pareados), o link abrirá o <code>README.html</code> local.</li>
+<li>Caso o usuário possua <strong>apenas o arquivo HTML principal</strong> baixado separadamente, a aplicação detecta a ausência do arquivo local ou restrições de segurança do navegador (CORS no protocolo <code>file://</code>) e redireciona o usuário de forma transparente para a documentação oficial online no repositório do GitHub.</li>
+</ul>
+<h2>⚠️ Isenção de Responsabilidade</h2>
+<p>Este é um <strong>projeto estritamente pessoal e não governamental</strong>. Embora consuma dados da API pública da REDEMET (DECEA), esta ferramenta não possui qualquer vínculo oficial com o Comando da Aeronáutica, com o DECEA ou com qualquer outro órgão público ou governamental.</p>
+<p>A aplicação é disponibilizada &quot;como está&quot; (as-is), <strong>sem qualquer tipo de garantia</strong> de funcionamento, suporte ou atualização. Trata-se de uma <strong>contribuição 100% voluntária</strong> para a comunidade interessada em produtos meteorológicos. O uso de quaisquer dados obtidos por meio desta ferramenta para fins de planejamento de voo, tomada de decisões operacionais ou qualquer outra finalidade é de inteira responsabilidade do usuário.</p>
+<h2>👤 Desenvolvedor</h2>
+<p>Desenvolvido por <strong>Fernando Reis</strong>.</p>
+<ul>
+<li><a href="https://www.linkedin.com/in/fernando-reis-a395aa48/">LinkedIn</a></li>
+</ul>
+
+
+    </div>
+</body>
+</html>

@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Consulta METAR/SPECI - REDEMET</title>
+
+<style>
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f9;
+    margin: 0;
+    padding: 20px;
+    color: #222;
+}
+
+.container {
+    max-width: 1400px;
+    margin: auto;
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+h1 {
+    margin-top: 0;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+}
+
+input, select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    box-sizing: border-box;
+}
+
+button {
+    padding: 12px 18px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 15px;
+    margin-right: 10px;
+    margin-top: 10px;
+}
+
+.btn-consultar {
+    background: #0b5ed7;
+    color: white;
+}
+
+.btn-csv {
+    background: #198754;
+    color: white;
+}
+
+.btn-limpar {
+    background: #6c757d;
+    color: white;
+}
+
+.status {
+    margin-top: 15px;
+    padding: 10px;
+    border-radius: 6px;
+    background: #eef3ff;
+    white-space: pre-line;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+    font-size: 14px;
+}
+
+th {
+    background: #0b5ed7;
+    color: white;
+    padding: 10px;
+    border: 1px solid #ddd;
+}
+
+td {
+    padding: 8px;
+    border: 1px solid #ddd;
+    vertical-align: top;
+}
+
+tr:nth-child(even) {
+    background: #f8f9fa;
+}
+
+.mensagem {
+    font-family: monospace;
+    white-space: nowrap;
+}
+
+.contador {
+    margin-top: 15px;
+    font-weight: bold;
+}
+
+.footer {
+    width: 100%;
+    margin-top: 30px;
+    text-align: center;
+    color: #666;
+    font-size: 14px;
+    padding-top: 20px;
+    border-top: 1px solid #ddd;
+}
+
+.footer a {
+    color: #0b5ed7;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.footer a:hover {
+    text-decoration: underline;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Consulta METAR / SPECI - API REDEMET</h1>
+
+<div class="grid">
+
+<div>
+<label>API KEY</label>
+<input type="text" id="apiKey" placeholder="Cole sua API KEY">
+</div>
+
+<div>
+<label>Localidades ICAO</label>
+<input type="text" id="localidades" placeholder="SBGL,SBBR,SBSP">
+</div>
+
+<div>
+<label>Data/Hora Inicial</label>
+<input type="datetime-local" id="dataIni">
+</div>
+
+<div>
+<label>Data/Hora Final</label>
+<input type="datetime-local" id="dataFim">
+</div>
+
+<div>
+<label>Tipo</label>
+<select id="tipoFiltro">
+<option value="TODOS">Todos</option>
+<option value="METAR">METAR</option>
+<option value="SPECI">SPECI</option>
+</select>
+</div>
+
+<div>
+<label>Registros por página</label>
+<input type="number" id="pageTam" value="100" min="1" max="1000">
+</div>
+
+</div>
+
+<button class="btn-consultar" onclick="consultar()">
+Consultar
+</button>
+
+<button class="btn-csv" onclick="baixarCSV()">
+Baixar CSV
+</button>
+
+<button class="btn-limpar" onclick="limparTabela()">
+Limpar
+</button>
+
+<div id="status" class="status">
+Aguardando consulta.
+</div>
+
+<div id="contador" class="contador"></div>
+
+<table id="tabela">
+
+<thead>
+<tr>
+<th>Localidade</th>
+<th>Dia</th>
+<th>Hora</th>
+<th>Tipo</th>
+<th>Mensagem</th>
+<th>Recebimento</th>
+</tr>
+</thead>
+
+<tbody></tbody>
+
+</table>
+
+</div>
+
+<script>
+
+let resultados = [];
+
+function formatarDataAPI(dataInput) {
+
+    const data = new Date(dataInput);
+
+    const ano = data.getFullYear();
+    const mes = String(data.getMonth() + 1).padStart(2, '0');
+    const dia = String(data.getDate()).padStart(2, '0');
+    const hora = String(data.getHours()).padStart(2, '0');
+
+    return `${ano}${mes}${dia}${hora}`;
+}
+
+function atualizarStatus(msg) {
+    document.getElementById('status').innerText = msg;
+}
+
+function extrairTipo(mensagem) {
+
+    if (!mensagem) return 'OUTRO';
+
+    if (mensagem.startsWith('METAR')) return 'METAR';
+    if (mensagem.startsWith('SPECI')) return 'SPECI';
+
+    return 'OUTRO';
+}
+
+function limparTabela() {
+
+    document.querySelector('#tabela tbody').innerHTML = '';
+
+    document.getElementById('contador').innerText = '';
+
+    resultados = [];
+
+    atualizarStatus('Tabela limpa.');
+}
+
+function adicionarLinha(item) {
+
+    const tbody = document.querySelector('#tabela tbody');
+
+    const validade = new Date(item.validade_inicial);
+
+    const dia = validade.toLocaleDateString('pt-BR');
+
+    const hora = validade.toLocaleTimeString('pt-BR');
+
+    const tipo = extrairTipo(item.mens);
+
+    const tr = document.createElement('tr');
+
+    tr.innerHTML = `
+        <td>${item.id_localidade}</td>
+        <td>${dia}</td>
+        <td>${hora}</td>
+        <td>${tipo}</td>
+        <td class="mensagem">${item.mens}</td>
+        <td>${item.recebimento}</td>
+    `;
+
+    tbody.appendChild(tr);
+}
+
+async function consultar() {
+
+    limparTabela();
+
+    const apiKey = document.getElementById('apiKey').value.trim();
+
+    const localidades = document.getElementById('localidades').value.trim();
+
+    const dataIniInput = document.getElementById('dataIni').value;
+
+    const dataFimInput = document.getElementById('dataFim').value;
+
+    const tipoFiltro = document.getElementById('tipoFiltro').value;
+
+    const pageTam = document.getElementById('pageTam').value;
+
+    if (!apiKey || !localidades || !dataIniInput || !dataFimInput) {
+
+        atualizarStatus('Preencha todos os campos.');
+
+        return;
+    }
+
+    const dataIni = formatarDataAPI(dataIniInput);
+
+    const dataFim = formatarDataAPI(dataFimInput);
+
+    let pagina = 1;
+
+    let continuar = true;
+
+    let total = 0;
+
+    try {
+
+        while (continuar) {
+
+            atualizarStatus(`Consultando página ${pagina}...`);
+
+            const url =
+                `https://api-redemet.decea.mil.br/mensagens/metar/${localidades}` +
+                `?api_key=${apiKey}` +
+                `&data_ini=${dataIni}` +
+                `&data_fim=${dataFim}` +
+                `&page=${pagina}` +
+                `&page_tam=${pageTam}`;
+
+            const resposta = await fetch(url);
+
+            const json = await resposta.json();
+
+            if (json.error) {
+
+                throw new Error(json.error.message);
+            }
+
+            const bloco = json.data;
+
+            if (!bloco || !bloco.data || bloco.data.length === 0) {
+
+                continuar = false;
+
+                break;
+            }
+
+            for (const item of bloco.data) {
+
+                const tipo = extrairTipo(item.mens);
+
+                if (tipoFiltro !== 'TODOS' && tipo !== tipoFiltro) {
+                    continue;
+                }
+
+                resultados.push({
+                    localidade: item.id_localidade,
+                    dia: new Date(item.validade_inicial).toLocaleDateString('pt-BR'),
+                    hora: new Date(item.validade_inicial).toLocaleTimeString('pt-BR'),
+                    tipo: tipo,
+                    mensagem: item.mens,
+                    recebimento: item.recebimento
+                });
+
+                adicionarLinha(item);
+
+                total++;
+            }
+
+            document.getElementById('contador').innerText =
+                `Mensagens carregadas: ${total}`;
+
+            if (bloco.current_page >= bloco.last_page) {
+                continuar = false;
+            } else {
+                pagina++;
+            }
+        }
+
+        atualizarStatus(`Consulta concluída. Total: ${total} mensagens.`);
+
+    } catch (erro) {
+
+        atualizarStatus(`Erro: ${erro.message}`);
+
+        console.error(erro);
+    }
+}
+
+function baixarCSV() {
+
+    if (resultados.length === 0) {
+
+        atualizarStatus('Nenhum dado disponível.');
+
+        return;
+    }
+
+    let csv =
+        'localidade,dia,hora,tipo,mensagem,recebimento\n';
+
+    for (const item of resultados) {
+
+        const linha = [
+
+            item.localidade,
+
+            item.dia,
+
+            item.hora,
+
+            item.tipo,
+
+            `"${item.mensagem.replace(/"/g, '""')}"`,
+
+            item.recebimento
+        ];
+
+        csv += linha.join(',') + '\n';
+    }
+
+    const blob = new Blob(
+        [csv],
+        { type: 'text/csv;charset=utf-8;' }
+    );
+
+    const link = document.createElement('a');
+
+    const url = URL.createObjectURL(blob);
+
+    link.setAttribute('href', url);
+
+    const agora = new Date();
+
+    const timestamp =
+        agora.toISOString().replace(/[:.]/g, '-');
+
+    link.setAttribute(
+        'download',
+        `metar_redemet_${timestamp}.csv`
+    );
+
+    link.style.visibility = 'hidden';
+
+    document.body.appendChild(link);
+
+    link.click();
+
+    document.body.removeChild(link);
+}
+
+async function validarLinkDocumentacao() {
+    const link = document.getElementById('link-documentacao');
+    const urlLocal = 'README.html';
+    const urlRemota = 'https://github.com/nandoreisbr1979/consulta-api-redemet/blob/main/README.md';
+
+    try {
+        const resposta = await fetch(urlLocal, { method: 'HEAD' });
+        if (!resposta.ok) {
+            link.href = urlRemota;
+        }
+    } catch (erro) {
+        link.href = urlRemota;
+    }
+}
+
+window.addEventListener('DOMContentLoaded', validarLinkDocumentacao);
+
+</script>
+
+<div class="footer">
+    <a href="README.html" id="link-documentacao" target="_blank">Documentação do Projeto</a>
+    <br><br>
+    <small style="display: block; max-width: 600px; margin: 0 auto 15px auto; color: #777; line-height: 1.4;">
+        Aviso: Este é um projeto pessoal e não governamental, disponibilizado sem garantias. 
+        Trata-se de uma contribuição voluntária para a comunidade interessada em produtos meteorológicos.
+    </small>
+    © 2026 - Desenvolvido por:
+    <a href="https://www.linkedin.com/in/fernando-reis-a395aa48/"
+       target="_blank">
+       Fernando Reis
+    </a>
+</div>
+
+</body>
+</html>
